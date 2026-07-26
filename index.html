@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>建築家・建築様式 知識クイズ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+<div class="max-w-2xl mx-auto px-4 py-8">
+  <h1 class="text-2xl font-bold text-center mb-2 text-orange-400" role="heading" aria-level="1">🏛️ 建築家・建築様式クイズ</h1>
+  <p class="text-center text-gray-400 mb-6" aria-label="説明: 世界の名建築を当てよう">世界の名建築を当てよう</p>
+
+  <div id="quiz-area">
+    <div class="flex justify-between items-center mb-4">
+      <span id="q-num" class="text-sm text-gray-400"></span>
+      <span id="score-disp" class="font-bold text-orange-400"></span>
+    </div>
+
+    <div class="bg-gray-800 rounded-2xl p-6 mb-4 shadow-xl">
+      <div id="ascii-art" class="font-mono text-xs text-gray-400 mb-4 bg-gray-900 rounded-xl p-3 text-center leading-tight whitespace-pre overflow-x-auto"></div>
+      <h2 id="building-name" class="text-2xl font-bold text-white mb-1"></h2>
+      <p id="building-loc" class="text-sm text-gray-400 mb-1"></p>
+      <p id="q-type" class="text-orange-300 font-medium text-sm"></p>
+    </div>
+
+    <div id="choices" class="grid grid-cols-2 gap-3 mb-4"></div>
+    <div id="feedback" class="hidden rounded-xl p-4 mb-3"></div>
+    <button id="next-btn" onclick="nextQ()" aria-label="次の問題へ進む" class="hidden w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-500 font-bold transition">次の問題 →</button>
+  </div>
+
+  <div id="result-area" class="hidden text-center">
+    <div class="text-6xl mb-4">🏆</div>
+    <h2 class="text-2xl font-bold mb-2 text-orange-400">結果発表！</h2>
+    <p id="final-score" class="text-4xl font-bold mb-4"></p>
+    <p id="final-msg" class="text-gray-300 mb-6"></p>
+    <button onclick="restart()" class="px-8 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 font-bold transition">もう一度</button>
+  </div>
+</div>
+
+<script>
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+const BUILDINGS = [
+  {
+    name:"サグラダ・ファミリア", loc:"スペイン・バルセロナ",
+    architect:"アントニ・ガウディ", style:"カタルーニャ・モデルニスメ",
+    fact:"1882年着工。完成予定2026年。ガウディの没後100年に合わせ建設が続く。",
+    art:`
+    /\\  /\\  /\\  /\\  /\\
+   /  \\/  \\/  \\/  \\/  \\
+  |  SAGRADA FAMILIA  |
+  |   1882 - 2026    |
+  |___________________|
+   |_|  |_|  |_|  |_|`
+  },
+  {
+    name:"ルーブル・ガラスのピラミッド", loc:"フランス・パリ",
+    architect:"I・M・ペイ", style:"モダニズム / ハイテク建築",
+    fact:"1989年完成。古典的なルーブル宮殿の中庭にガラスと鋼鉄のピラミッドを設計。",
+    art:`
+        /\\
+       /  \\
+      /    \\
+     /  /\\  \\
+    /  /  \\  \\
+   /  /    \\  \\
+  /  /  LOUVRE\\  \\
+ /____________\\`
+  },
+  {
+    name:"落水荘（カウフマン邸）", loc:"アメリカ・ペンシルバニア",
+    architect:"フランク・ロイド・ライト", style:"有機的建築 / プレイリースタイル",
+    fact:"1939年完成。滝の上に張り出すようにキャンチレバーを多用した20世紀最高傑作の一つ。",
+    art:`
+  _______________
+ |  FALLINGWATER  |
+ |     ________  |
+ |____|        |__|
+      |~waterfall~|
+      |  ~ ~ ~ ~  |
+      |___________|`
+  },
+  {
+    name:"シドニー・オペラハウス", loc:"オーストラリア・シドニー",
+    architect:"ヨーン・ウッツォン", style:"表現主義 / 彫刻的建築",
+    fact:"1973年完成。貝殻または帆をモチーフにした独特の屋根がシンボル。世界遺産。",
+    art:`
+   _  _  _  _  _
+  ( )( )( )( )( )
+   \\  \\  \\  \\  /
+    \\_______\\/
+   |  OPERA  |
+   |_________|`
+  },
+  {
+    name:"ビルバオ・グッゲンハイム美術館", loc:"スペイン・ビルバオ",
+    architect:"フランク・ゲーリー", style:"解体主義 / デコンストラクティビズム",
+    fact:"1997年完成。チタンの曲面外壁が特徴。建設後ビルバオが観光都市に変貌（ビルバオ効果）。",
+    art:`
+  ~titanium waves~
+  ~~  _  __  _  ~~
+  ~ /  \/  \/  \ ~
+  ~(GUGGENHEIM    )~
+  ~ \\__/\\__/\\__/ ~
+  ~~~~~~~~~~~~~~~~~~`
+  },
+  {
+    name:"国立競技場（東京）", loc:"日本・東京",
+    architect:"隈研吾", style:"和モダン / サステナブル建築",
+    fact:"2019年完成。木材と鉄骨のハイブリッド構造。杉・ヒノキなど国産木材を大量使用。",
+    art:`
+  |===JAPAN STADIUM=|
+  |  _ _ _ _ _ _ _  |
+  | / _ _ _ _ _ _ \ |
+  ||  TOKYO 2020   ||
+  | \\___________/ |
+  |_________________|`
+  },
+  {
+    name:"パルテノン神殿", loc:"ギリシャ・アテネ",
+    architect:"イクティノス、カリクラテス", style:"古代ギリシャ建築 / ドリス式",
+    fact:"紀元前438年完成。黄金比が使われた建築の代名詞。ペルクレス時代の最高傑作。",
+    art:`
+  ___________________
+ |  |  |  |  |  |  |
+ |  PARTHENON  447 BC
+ |__|__|__|__|__|__|
+ _____________________
+|_____________________|`
+  },
+  {
+    name:"タージ・マハル", loc:"インド・アーグラ",
+    architect:"ウスタード・アフマド・ラーホーリ（推定）", style:"ムガル建築 / イスラム建築",
+    fact:"1653年完成。ムガル皇帝シャー・ジャハーンが妃の死を悼み建設。白大理石の廟。",
+    art:`
+       _
+      /|\\
+     / | \\
+    /  |  \\
+   |   o   |
+  /|  TAJ  |\\
+ / |  MAHAL| \\
+|__|_________|__|`
+  },
+  {
+    name:"エッフェル塔", loc:"フランス・パリ",
+    architect:"ギュスターヴ・エッフェル", style:"鉄構造 / エクレクティシズム",
+    fact:"1889年のパリ万博のために建設。当初は「醜い鉄くず」と批判されたが現在は国民的シンボル。",
+    art:`
+      *
+     /|\\
+    / | \\
+   /  |  \\
+  /   |   \\
+ / EIFFEL  \\
+|___________|
+    |   |
+  __|___|__`
+  },
+  {
+    name:"パンテオン", loc:"イタリア・ローマ",
+    architect:"ハドリアヌス帝時代の建築家", style:"古代ローマ建築",
+    fact:"125年頃完成。直径43mのドームはルネサンスのドーム建築に多大な影響を与えた。",
+    art:`
+     ________
+    /        \\
+   |  PANTHEON|
+   |    O     |
+   |   125AD  |
+   |__________|
+   |||||||||||`
+  },
+  {
+    name:"ファンズワース邸", loc:"アメリカ・イリノイ",
+    architect:"ミース・ファン・デル・ローエ", style:"インターナショナル・スタイル / ミニマリズム",
+    fact:"1951年完成。「レス・イズ・モア」の哲学を体現する鉄とガラスのガラス張り住宅。",
+    art:`
+  _ _ _ _ _ _ _ _ _ _
+ |___________________|
+ |                   |  <- glass walls
+ |  FARNSWORTH HOUSE |
+ |___________________|
+   ||             ||
+ __|_|___________|_|__`
+  },
+  {
+    name:"ガラスの家（フィリップ・ジョンソン邸）", loc:"アメリカ・コネチカット",
+    architect:"フィリップ・ジョンソン", style:"インターナショナル・スタイル / モダニズム",
+    fact:"1949年完成。四方がガラス張りで壁がない住宅。ファンズワース邸と並びガラス建築の傑作。",
+    art:`
+  _._._._._._._._._._
+ |  .  .  .  .  .  |
+ |  . GLASS HOUSE . |
+ |  .     1949   .  |
+ |_._._._._._._._._.`
+  },
+  {
+    name:"ロンシャン礼拝堂", loc:"フランス・ロンシャン",
+    architect:"ル・コルビュジエ", style:"ブルータリズム / 彫刻的建築",
+    fact:"1955年完成。分厚い曲面の壁と小窓が特徴。コルビュジエの宗教建築の傑作。",
+    art:`
+     ___________
+    /           \\
+   /   LE CORBUSIER
+  /  NOTRE DAME  \\
+ /     RONCHAMP   \\
+|___________________|`
+  },
+  {
+    name:"帝国ホテル（旧本館）", loc:"日本・東京",
+    architect:"フランク・ロイド・ライト", style:"マヤ・リバイバル / 有機的建築",
+    fact:"1923年完成。関東大震災を免れ「奇跡のホテル」と呼ばれた。現在は犬山市に移築保存。",
+    art:`
+  ___________________
+ | IMPERIAL HOTEL   |
+ |  TOKYO 1923      |
+ |  === === ===     |
+ | |   |   |   |   |
+ |_|___|___|___|___|`
+  },
+  {
+    name:"CCTV本社ビル（中国中央電視台）", loc:"中国・北京",
+    architect:"レム・コールハース / OMA", style:"解体主義 / 現代建築",
+    fact:"2012年完成。Z字型に折れ曲がった独特の構造。中国現代建築の象徴的存在。",
+    art:`
+   ___   ___
+  |   | |   |
+  |   |_|   |
+  |    ___  |
+  |   |   | |
+  |   |CCTV| |
+  |___|   |_|
+      |___|`
+  },
+  {
+    name:"ノートルダム大聖堂", loc:"フランス・パリ",
+    architect:"ジャン・ド・シェル（起工）", style:"ゴシック建築",
+    fact:"1345年に完成。2019年の火災でスパイアが崩落。再建工事が2024年に完了し再公開。",
+    art:`
+       /\\   /\\
+      /  \\ /  \\
+     /NOTRE-DAME\\
+    |  PARIS 1163|
+    |            |
+    |  ( )   ( ) |
+    |_____________|`
+  },
+  {
+    name:"ストーンヘンジ", loc:"イギリス・ウィルトシャー",
+    architect:"先史時代の建設者（不明）", style:"先史時代建築 / 環状列石",
+    fact:"紀元前3000〜1500年頃建設。大型の立石がどのように運ばれ配置されたか謎が多い。",
+    art:`
+  _   _   _   _   _
+ | | | | | | | | | |
+_|_|_|_|_|_|_|_|_|_|_
+|    STONEHENGE       |
+|  3000-1500 BC       |`
+  },
+  {
+    name:"コロッセウム", loc:"イタリア・ローマ",
+    architect:"ウェスパシアヌス帝時代の建築家", style:"古代ローマ建築 / アーチ構造",
+    fact:"80年完成。5万〜8万人を収容した円形闘技場。鉄筋なしのコンクリートとアーチ技術の集大成。",
+    art:`
+  _________________
+ /                 \\
+|  ( )  ( )  ( )  |
+|  COLOSSEUM  80AD |
+| ( )         ( ) |
+ \\_________________/`
+  },
+  {
+    name:"センター・ポンピドゥー", loc:"フランス・パリ",
+    architect:"レンゾ・ピアノ / リチャード・ロジャース", style:"ハイテク建築 / インサイドアウト",
+    fact:"1977年完成。通常は内部に隠れるダクト・パイプ・エスカレーターを外部に露出させた前衛的デザイン。",
+    art:`
+  ==[pipes]==
+  ~~[ducts]~~
+  ==[tubes]==
+  |POMPIDOU  |
+  |  1977    |
+  |__________|`
+  },
+  {
+    name:"東京スカイツリー", loc:"日本・東京",
+    architect:"日建設計（構造）/ 澄川喜一（外観）", style:"現代建築 / 伝統的要素融合",
+    fact:"2012年完成。高さ634m。刀の「そり」からインスピレーションを得た三角形断面が特徴。",
+    art:`
+       |
+      /|\\
+     / | \\
+    /  |  \\
+   /   |   \\
+  / SKYTREE \\
+ /   634m    \\
+|_____________|`
+  }
+];
+
+function shuffle(arr) { return [...arr].sort(()=>Math.random()-0.5); }
+
+let questions = [], currentQ = 0, score = 0, answered = false;
+
+function buildQuestions() {
+  const pool = shuffle(BUILDINGS).slice(0,20);
+  questions = pool.map(b => {
+    const qType = Math.random()<0.5 ? 'architect' : 'style';
+    const correctAnswer = qType==='architect' ? b.architect : b.style;
+    // build wrong options from other buildings
+    const others = BUILDINGS.filter(x=>x.name!==b.name);
+    const wrongPool = shuffle(others).map(x => qType==='architect' ? x.architect : x.style)
+      .filter((v,i,arr)=>arr.indexOf(v)===i && v!==correctAnswer).slice(0,3);
+    const opts = shuffle([correctAnswer, ...wrongPool]);
+    return { building:b, qType, correctAnswer, opts };
+  });
+}
+
+function showQ() {
+  const q = questions[currentQ];
+  answered = false;
+  document.getElementById('q-num').textContent = `問題 ${currentQ+1} / ${questions.length}`;
+  document.getElementById('score-disp').textContent = `スコア: ${score}`;
+  document.getElementById('ascii-art').textContent = q.building.art;
+  document.getElementById('building-name').textContent = q.building.name;
+  document.getElementById('building-loc').textContent = '📍 ' + q.building.loc;
+  document.getElementById('q-type').textContent = q.qType==='architect' ? '設計者は誰ですか？' : '建築様式は何ですか？';
+  document.getElementById('feedback').classList.add('hidden');
+  document.getElementById('next-btn').classList.add('hidden');
+
+  const el = document.getElementById('choices');
+  el.innerHTML = '';
+  q.opts.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'w-full py-3 px-3 rounded-xl bg-gray-700 hover:bg-gray-600 text-sm font-medium text-left transition border-2 border-transparent';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => answer(opt, btn));
+    el.appendChild(btn);
+  });
+}
+
+function answer(val, btn) {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentQ];
+  const correct = val === q.correctAnswer;
+  if (correct) score++;
+
+  document.querySelectorAll('#choices button').forEach(b => {
+    b.disabled = true;
+    if (b.textContent === q.correctAnswer) {
+      b.className = b.className.replace('bg-gray-700','bg-green-700').replace('border-transparent','border-green-400');
+    } else if (b === btn && !correct) {
+      b.className = b.className.replace('bg-gray-700','bg-red-700').replace('border-transparent','border-red-400');
+    } else { b.style.opacity='0.4'; }
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.classList.remove('hidden');
+  fb.className = 'rounded-xl p-4 mb-3 ' + (correct?'bg-green-900/50 border border-green-500':'bg-red-900/50 border border-red-500');
+  fb.textContent = (correct?'✅ 正解！ ':'❌ 不正解。正解: ' + q.correctAnswer + '。') + q.building.fact;
+
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+
+function nextQ() {
+  currentQ++;
+  if (currentQ >= questions.length) showResult();
+  else showQ();
+}
+
+function showResult() {
+  document.getElementById('quiz-area').classList.add('hidden');
+  document.getElementById('result-area').classList.remove('hidden');
+  document.getElementById('final-score').textContent = `${score} / ${questions.length} 問正解`;
+  const pct = score/questions.length;
+  const msg = pct>=0.9?'🏛️ 建築史マスター！完璧です！':pct>=0.7?'🌟 建築通！素晴らしい知識。':pct>=0.5?'👍 なかなか！もっと勉強すれば完璧。':'📚 建築の世界は奥が深い。ぜひもう一度！';
+  document.getElementById('final-msg').textContent = msg;
+}
+
+function restart() {
+  score=0;currentQ=0;
+  buildQuestions();
+  document.getElementById('quiz-area').classList.remove('hidden');
+  document.getElementById('result-area').classList.add('hidden');
+  showQ();
+}
+
+buildQuestions();
+showQ();
+</script>
+</body>
+</html>
